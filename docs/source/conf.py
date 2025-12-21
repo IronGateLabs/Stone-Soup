@@ -99,6 +99,20 @@ needs_types = [
         "color": "#95E1D3",
         "style": "node",
     },
+    {
+        "directive": "sdk",
+        "title": "SDK Requirement",
+        "prefix": "SDK-",
+        "color": "#A8E6CF",
+        "style": "node",
+    },
+    {
+        "directive": "binding",
+        "title": "Language Binding Requirement",
+        "prefix": "BIND-",
+        "color": "#FFD3B6",
+        "style": "node",
+    },
 ]
 
 # Define extra link types for traceability

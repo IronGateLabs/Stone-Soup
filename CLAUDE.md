@@ -204,3 +204,36 @@ npm install
 npm run build
 npm test
 ```
+
+### GNU Octave Bindings
+
+GNU Octave provides a free, MATLAB-compatible environment for testing MATLAB bindings.
+
+```bash
+# Build MEX files for Octave
+cd bindings/matlab
+octave --eval "run('make_octave.m')"
+
+# Run all tests
+octave --eval "run('run_octave_tests.m')"
+
+# Run individual test
+octave --eval "runtests('tests/test_gaussian_state')"
+```
+
+### Scilab Bindings
+
+```bash
+# Build Scilab module
+cd bindings/scilab
+scilab-cli -nb -e "exec('builder.sce', -1); exit;"
+
+# Run all tests
+cd bindings/scilab/tests
+scilab-cli -nb -e "exec('run_tests.sce', -1); exit;"
+
+# Run individual test
+cd bindings/scilab/tests/unit_tests
+scilab-cli -nb -e "exec('test_state_vector.tst', -1); exit;"
+scilab-cli -nb -e "exec('test_kalman.tst', -1); exit;"
+```

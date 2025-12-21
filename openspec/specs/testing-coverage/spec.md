@@ -86,6 +86,14 @@ The system SHALL have comprehensive unit tests for all public APIs in all suppor
 - **WHEN** npm test is run in bindings/nodejs
 - **THEN** all unit tests pass
 
+#### Scenario: GNU Octave unit tests
+- **WHEN** octave --eval "run('run_octave_tests.m')" is run in bindings/matlab
+- **THEN** all unit tests pass validating StateVector and Kalman operations
+
+#### Scenario: Scilab unit tests
+- **WHEN** scilab-cli -nb -e "exec('run_tests.sce', -1); exit;" is run in bindings/scilab/tests
+- **THEN** all unit tests pass validating StateVector and Kalman operations
+
 ### Requirement: Integration Testing
 The system SHALL have integration tests validating cross-component interactions.
 
@@ -205,3 +213,113 @@ The system SHALL generate clear benchmark comparison reports.
 #### Scenario: Documentation integration
 - **WHEN** benchmarks are published
 - **THEN** results are included in SDK documentation to demonstrate value
+
+### Requirement: GNU Octave Unit Testing
+The system SHALL have unit tests for GNU Octave bindings validating MATLAB MEX compatibility.
+
+#### Scenario: Octave MEX function tests
+- **WHEN** Octave test suite is run locally
+- **THEN** MEX functions load and execute correctly
+
+#### Scenario: Octave StateVector tests
+- **WHEN** Octave tests run StateVector operations
+- **THEN** creation, arithmetic, and transformation operations pass
+
+#### Scenario: Octave Kalman filter tests
+- **WHEN** Octave tests run Kalman filter operations
+- **THEN** predict and update operations produce correct results
+
+#### Scenario: Octave numerical consistency
+- **WHEN** same operations run in Octave and Python
+- **THEN** results match within floating-point tolerance (1e-10)
+
+### Requirement: Scilab Unit Testing
+The system SHALL have unit tests for Scilab bindings validating gateway interface functionality.
+
+#### Scenario: Scilab gateway function tests
+- **WHEN** Scilab test suite is run locally
+- **THEN** gateway functions load and execute correctly
+
+#### Scenario: Scilab StateVector tests
+- **WHEN** Scilab tests run StateVector operations
+- **THEN** creation and manipulation operations pass
+
+#### Scenario: Scilab Kalman filter tests
+- **WHEN** Scilab tests run Kalman filter operations
+- **THEN** predict and update operations produce correct results
+
+#### Scenario: Scilab error handling tests
+- **WHEN** Scilab tests pass invalid inputs
+- **THEN** descriptive errors are raised without crashes
+
+### Requirement: Local MATLAB-Ecosystem Test Execution
+The system SHALL provide documented commands for running Octave and Scilab tests locally.
+
+#### Scenario: Octave local test command
+- **WHEN** developer runs `octave --eval "run_tests"` in bindings/matlab
+- **THEN** all Octave compatibility tests execute
+
+#### Scenario: Scilab local test command
+- **WHEN** developer runs `scilab-cli -nb -e "exec('run_tests.sce'); exit;"` in bindings/scilab
+- **THEN** all Scilab tests execute
+
+#### Scenario: Test discovery
+- **WHEN** developer reads bindings documentation
+- **THEN** local test execution instructions are clearly documented
+
+### Requirement: Memory Safety Testing
+The system SHALL use memory safety tools to detect memory errors in native code.
+
+#### Scenario: AddressSanitizer CI build
+- **WHEN** CI runs C library tests
+- **THEN** tests also run with AddressSanitizer enabled
+- **AND** memory errors cause test failure
+
+#### Scenario: UndefinedBehaviorSanitizer CI build
+- **WHEN** CI runs C library tests
+- **THEN** tests also run with UBSan enabled
+- **AND** undefined behavior causes test failure
+
+#### Scenario: Valgrind memory leak detection
+- **WHEN** CI runs C library tests
+- **THEN** Valgrind memcheck runs on test suite
+- **AND** memory leaks cause test failure
+
+#### Scenario: Rust memory safety
+- **WHEN** Rust tests run in CI
+- **THEN** tests run with debug assertions enabled
+- **AND** Miri runs on unsafe code blocks (where practical)
+
+### Requirement: Rust FFI Fuzzing
+The system SHALL have fuzz targets for Rust FFI boundary code.
+
+#### Scenario: Rust fuzz target existence
+- **WHEN** bindings/rust/fuzz directory is examined
+- **THEN** fuzz targets exist for FFI entry points
+
+#### Scenario: Rust fuzz CI execution
+- **WHEN** CI fuzzing stage runs
+- **THEN** cargo-fuzz runs against FFI boundary targets
+
+#### Scenario: Rust panic artifact saving
+- **WHEN** fuzzing causes a panic
+- **THEN** panic-inducing input is saved as CI artifact
+
+### Requirement: SDK Documentation Coverage
+The system SHALL have documentation coverage for all SDK language bindings.
+
+#### Scenario: SDK documentation exists
+- **WHEN** Sphinx documentation is built
+- **THEN** SDK section includes all supported language bindings
+
+#### Scenario: Installation documentation
+- **WHEN** SDK documentation is viewed
+- **THEN** each binding has installation instructions
+
+#### Scenario: Quick start documentation
+- **WHEN** SDK documentation is viewed
+- **THEN** each binding has a quick start example
+
+#### Scenario: API reference documentation
+- **WHEN** SDK documentation is viewed
+- **THEN** each binding has API reference or links to language-native docs

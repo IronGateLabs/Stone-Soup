@@ -71,6 +71,7 @@ Contents
 
     design
     stonesoup
+    sdk/index
     requirements/index
     auto_tutorials/index
     auto_examples/index

@@ -426,6 +426,210 @@ jobs:
             libstonesoup/cppcheck-report.xml
             libstonesoup/cppcheck-html/
 
+  # C Library Fuzzing
+  c-fuzzing:
+    name: C Library Fuzzing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake build-essential
+
+      - name: Build with fuzzing enabled
+        run: |
+          cd libstonesoup
+          mkdir -p build && cd build
+          CC=clang cmake .. -DENABLE_FUZZING=ON -DBUILD_TESTS=ON
+          make -j$(nproc)
+
+      - name: Create corpus directory
+        run: |
+          mkdir -p libstonesoup/build/corpus
+          mkdir -p libstonesoup/build/crashes
+
+      - name: Run fuzzers (5 minutes for PRs)
+        run: |
+          cd libstonesoup/build
+          # Run each fuzzer for 5 minutes
+          timeout 300 ./fuzz/fuzz_kalman_filter -max_total_time=300 corpus/ || true
+          timeout 300 ./fuzz/fuzz_particle_filter -max_total_time=300 corpus/ || true
+          timeout 300 ./fuzz/fuzz_data_association -max_total_time=300 corpus/ || true
+        continue-on-error: true
+
+      - name: Check for crashes
+        run: |
+          if [ -n "$(find libstonesoup/build -name 'crash-*' -o -name 'leak-*' -o -name 'timeout-*')" ]; then
+            echo "Fuzzing found crashes or issues!"
+            find libstonesoup/build -name 'crash-*' -o -name 'leak-*' -o -name 'timeout-*'
+            exit 1
+          fi
+
+      - name: Upload crash artifacts
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: fuzz-crashes
+          path: |
+            libstonesoup/build/crash-*
+            libstonesoup/build/leak-*
+            libstonesoup/build/timeout-*
+
+  # C Library AddressSanitizer
+  c-asan:
+    name: C Library AddressSanitizer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake build-essential
+
+      - name: Build with AddressSanitizer
+        run: |
+          cd libstonesoup
+          mkdir -p build && cd build
+          CC=clang cmake .. -DBUILD_TESTS=ON \
+            -DCMAKE_C_FLAGS="-fsanitize=address -fno-omit-frame-pointer -g" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address"
+          make -j$(nproc)
+
+      - name: Run tests with ASan
+        env:
+          ASAN_OPTIONS: "detect_leaks=1:check_initialization_order=1:strict_init_order=1"
+        run: |
+          cd libstonesoup/build
+          ctest --output-on-failure
+
+  # C Library UndefinedBehaviorSanitizer
+  c-ubsan:
+    name: C Library UndefinedBehaviorSanitizer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake build-essential
+
+      - name: Build with UBSan
+        run: |
+          cd libstonesoup
+          mkdir -p build && cd build
+          CC=clang cmake .. -DBUILD_TESTS=ON \
+            -DCMAKE_C_FLAGS="-fsanitize=undefined -fno-omit-frame-pointer -g" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=undefined"
+          make -j$(nproc)
+
+      - name: Run tests with UBSan
+        env:
+          UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
+        run: |
+          cd libstonesoup/build
+          ctest --output-on-failure
+
+  # C Library Valgrind
+  c-valgrind:
+    name: C Library Valgrind
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake build-essential valgrind
+
+      - name: Build with debug symbols
+        run: |
+          cd libstonesoup
+          mkdir -p build && cd build
+          cmake .. -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
+          make -j$(nproc)
+
+      - name: Run tests under Valgrind
+        run: |
+          cd libstonesoup/build
+          ctest -T memcheck --output-on-failure || true
+
+      - name: Check for memory leaks
+        run: |
+          cd libstonesoup/build
+          # Generate Valgrind report
+          find Testing/Temporary -name "MemoryChecker.*.log" -exec cat {} \; > valgrind-report.txt || true
+
+          # Check for errors
+          if grep -q "ERROR SUMMARY: [1-9]" valgrind-report.txt; then
+            echo "Memory errors detected!"
+            cat valgrind-report.txt
+            exit 1
+          fi
+
+          # Check for leaks
+          if grep -q "definitely lost:" valgrind-report.txt; then
+            echo "Memory leaks detected!"
+            cat valgrind-report.txt
+            exit 1
+          fi
+
+      - name: Upload Valgrind report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: valgrind-report
+          path: libstonesoup/build/valgrind-report.txt
+
+  # Rust Bindings Fuzzing
+  rust-fuzzing:
+    name: Rust Bindings Fuzzing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@nightly
+
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz
+
+      - name: Build C library
+        run: |
+          cd libstonesoup
+          mkdir -p build && cd build
+          cmake .. -DBUILD_TESTS=OFF
+          make -j$(nproc)
+          sudo make install
+          sudo ldconfig
+
+      - name: Run Rust fuzzers (5 minutes)
+        run: |
+          cd bindings/rust
+          # Run each fuzz target for 5 minutes
+          timeout 300 cargo fuzz run fuzz_ffi_kalman --release -- -max_total_time=300 || true
+          timeout 300 cargo fuzz run fuzz_ffi_particle --release -- -max_total_time=300 || true
+        continue-on-error: true
+
+      - name: Check for crashes
+        run: |
+          cd bindings/rust
+          if [ -d "fuzz/artifacts" ] && [ -n "$(ls -A fuzz/artifacts)" ]; then
+            echo "Fuzzing found crashes!"
+            find fuzz/artifacts -type f
+            exit 1
+          fi
+
+      - name: Upload crash artifacts
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rust-fuzz-crashes
+          path: bindings/rust/fuzz/artifacts
+
   # Rust Bindings Build and Coverage
   rust-bindings:
     name: Rust Bindings & Coverage
