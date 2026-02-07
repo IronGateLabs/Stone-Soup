@@ -1,0 +1,86 @@
+schema: spec-driven
+
+context: |
+  ## Purpose
+  Stone Soup is a Python framework for target tracking and state estimation developed by DSTL UK.
+  It provides a modular, component-based architecture for building tracking systems used in
+  defense, aerospace, and autonomous systems applications.
+
+  This is a private fork (montge/Stone-Soup) of the upstream dstl/Stone-Soup repository.
+
+  ## Tech Stack
+  - Python 3.10+ (primary implementation)
+  - NumPy/SciPy (numerical computation)
+  - Matplotlib/Plotly (visualization)
+  - Sphinx (documentation)
+  - pytest (testing)
+  - C/C++ (libstonesoup core library)
+  - Rust, Java, Go, Node.js, Ada (multi-language bindings)
+
+  ## Code Style
+  - Max line length: 99 characters
+  - Linting: flake8
+  - All components inherit from `Base` class using `Property` declarative system
+  - Type annotations required for all public APIs
+
+  ## Architecture Patterns
+  - Component-based design with abstract base classes
+  - Each component type: `base.py` + implementations (kalman.py, particle.py, etc.)
+  - Interchangeable components via common interfaces
+  - Tracker orchestrates: Predictor -> Updater -> Hypothesiser -> DataAssociator -> Initiator -> Deleter
+
+  ## Testing Strategy
+  - pytest for all testing (unit, integration)
+  - Target: 90%+ overall coverage, 80%+ branch/function coverage
+  - `--slow` flag for expensive tests
+  - Tests in `<component>/tests/` directories
+
+  ## Git Workflow (Git Flow)
+  This fork uses a git flow branching model:
+  - `main`: Stable release branch. Only receives merges from `develop` when ready for release.
+  - `develop`: Integration branch. All feature work merges here via pull requests.
+  - Feature branches: Created from `develop`, named descriptively (e.g., `feature/add-new-sensor`).
+    Merged back to `develop` via PR.
+  - Upstream sync: `upstream` remote points to `dstl/Stone-Soup`. Upstream changes are merged
+    into `develop` periodically, then flow to `main` via release merges.
+  - CI runs on all PRs targeting `develop` and `main`.
+
+  Workflow:
+  1. Create feature branch from `develop`
+  2. Develop and test on the feature branch
+  3. Open PR targeting `develop`
+  4. After review and CI pass, merge to `develop`
+  5. When `develop` is stable, merge to `main` for release
+  6. Periodically sync upstream/main into `develop`
+
+  ## Domain Context
+  - Target tracking: estimating object states (position, velocity) from noisy sensor measurements
+  - Kalman filters: optimal estimation for linear Gaussian systems
+  - Particle filters: Monte Carlo methods for nonlinear/non-Gaussian systems
+  - Data association: linking detections to existing tracks
+  - Multi-target tracking: managing multiple simultaneous targets
+
+  ## Important Constraints
+  - Safety-critical applications require formal requirements traceability
+  - Multi-language bindings must maintain numerical precision
+  - MISRA compliance required for C/C++ components
+  - Ada bindings must support SPARK subset for formal verification
+  - Memory safety critical for real-time embedded deployments
+
+  ## External Dependencies
+  - NumPy/SciPy for numerical operations
+  - Matplotlib/Plotly for visualization
+  - rtree for spatial indexing
+  - utm/pymap3d for coordinate transformations
+  - ruamel.yaml for configuration serialization
+
+rules:
+  specs:
+    - Include scenarios that verify behavior with upstream Stone Soup components
+    - Requirements involving C/C++ code must specify MISRA compliance expectations
+  tasks:
+    - Include a task for running the full test suite before marking implementation complete
+    - Feature branches must target the develop branch, not main
+  design:
+    - Document any upstream compatibility considerations
+    - Note if changes diverge from upstream patterns
