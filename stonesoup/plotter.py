@@ -751,8 +751,8 @@ class Plotter(_Plotter):
         if not axes:
             axes = [0, 1]
         if self.dimension is Dimension.THREE:
-            min_xyz = [0, 0, 0]
-            max_xyz = [0, 0, 0]
+            min_xyz = [np.inf, np.inf, np.inf]
+            max_xyz = [-np.inf, -np.inf, -np.inf]
             for n in range(3):
                 for line in self.ax.lines:
                     min_xyz[n] = np.min([min_xyz[n], *line.get_data_3d()[n]])
@@ -1229,8 +1229,7 @@ class Plotterly(_Plotter):
     fig: plotly.graph_objects.Figure
         Generated figure to display graphs.
     """
-
-    def __init__(self, dimension=Dimension.TWO, axis_labels=None, **kwargs):
+    def __init__(self, dimension=Dimension.TWO, axis_labels=None, to_scale=True, **kwargs):
         if dimension != Dimension.ONE:
             if not axis_labels:
                 axis_labels = ["x", "y"]
@@ -1247,12 +1246,13 @@ class Plotterly(_Plotter):
         # Dimension(1), Dimension(2) or Dimension(3)
 
         from plotly import colors
-
-        layout_kwargs = {
-            "xaxis_title": axis_labels[0],
-            "yaxis_title": axis_labels[1],
-            "colorway": colors.qualitative.Plotly,  # Needed to match colours later.
-        }
+        layout_kwargs = dict(
+            xaxis_title=axis_labels[0],
+            yaxis_title=axis_labels[1],
+            colorway=colors.qualitative.Plotly,  # Needed to match colours later.
+        )
+        if to_scale:
+            layout_kwargs["yaxis"] = dict(scaleanchor="x", scaleratio=1)
 
         if self.dimension == 3:
             layout_kwargs.update({"scene_aspectmode": "data"})  # auto shapes fig to fit data well
@@ -2744,7 +2744,8 @@ class AnimatedPlotterly(_Plotter):
 
     """
 
-    def __init__(self, timesteps, tail_length=0.3, equal_size=False, sim_duration=6, **kwargs):
+    def __init__(self, timesteps, tail_length=0.3, equal_size=False,
+                 sim_duration=6, to_scale=True, **kwargs):
         """
         Initialise the figure and checks that inputs are correctly formatted.
         Creates an empty frame for each timestep, and configures
@@ -2795,13 +2796,16 @@ class AnimatedPlotterly(_Plotter):
 
         self.fig = go.Figure()
 
-        layout_kwargs = {
-            "xaxis": {"title": {"text": "<i>x</i>"}},
-            "yaxis": {"title": {"text": "<i>y</i>"}},
-            "colorway": self.colorway,  # Needed to match colours later.
-            "height": 550,
-            "autosize": True,
-        }
+        layout_kwargs = dict(
+            xaxis=dict(title=dict(text="<i>x</i>")),
+            yaxis=dict(title=dict(text="<i>y</i>")),
+            colorway=self.colorway,  # Needed to match colours later.
+            height=550,
+            autosize=True
+        )
+        if to_scale:
+            layout_kwargs["yaxis"].update(dict(scaleanchor="x", scaleratio=1))
+
         # layout_kwargs.update(kwargs)
         self.fig.update_layout(layout_kwargs)
 
