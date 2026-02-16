@@ -1165,8 +1165,8 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
           args: >
-            -Dsonar.projectKey=montge_Stone-Soup
-            -Dsonar.organization=montge
+            -Dsonar.projectKey=IronGateLabs_Stone-Soup
+            -Dsonar.organization=irongatelabs
 
   # All checks passed
   all-checks:
